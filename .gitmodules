@@ -1,0 +1,12 @@
+[submodule "backend"]
+	path = backend
+	url = https://github.com/elliewed/backend.git
+	branch = main
+[submodule "web"]
+	path = web
+	url = https://github.com/elliewed/frontend.git
+	branch = main
+[submodule "web_2"]
+	path = web_2
+	url = https://github.com/elliewed/frontend.git
+	branch = demo

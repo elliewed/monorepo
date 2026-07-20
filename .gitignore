@@ -1,0 +1,16 @@
+# Meta-repo: backend/, web/, web_2/ are submodules and manage their own trees.
+# This ignore list only covers loose junk at the root.
+
+# Build / tool caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Crash dumps
+*.stackdump
+
+# Local env files
+.env
+.env.local
