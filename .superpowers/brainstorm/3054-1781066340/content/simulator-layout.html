@@ -1,0 +1,89 @@
+<h2>SMS simulator — which layout?</h2>
+<p class="subtitle">All three show the same features: chat with Ellie, session-state inspector, phone-number switcher, reset. They differ in how the dev tooling sits around the conversation.</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>Phone frame + side inspector</h3>
+      <p>A realistic phone mockup (like the couple's iPhone) centered, with a collapsible dev panel on the right. Best for demos — it <em>looks</em> like SMS.</p>
+      <div class="mockup">
+        <div class="mockup-body">
+          <div style="display:flex;gap:16px;align-items:flex-start">
+            <div style="flex:0 0 220px;margin:0 auto;border:3px solid #888;border-radius:24px;padding:10px;background:#fdfcf8">
+              <div style="text-align:center;font-size:11px;color:#777;border-bottom:1px solid #ddd;padding-bottom:6px">Ellie · (604) 555-0142</div>
+              <div style="background:#e8e6df;border-radius:12px;padding:6px 8px;font-size:11px;margin:8px 24px 4px 0">Hi! I'm Ellie — who are the two of you?</div>
+              <div style="background:#3e5c50;color:#fff;border-radius:12px;padding:6px 8px;font-size:11px;margin:4px 0 4px 24px">Alex &amp; Sam</div>
+              <div style="background:#e8e6df;border-radius:12px;padding:6px 8px;font-size:11px;margin:4px 24px 8px 0">Love it. What's your wedding date?</div>
+              <div style="display:flex;gap:4px"><input class="mock-input" style="font-size:11px;flex:1" placeholder="Text message"><button class="mock-button" style="font-size:11px">Send</button></div>
+            </div>
+            <div style="flex:1;border:1px dashed #aaa;border-radius:8px;padding:10px;font-size:11px">
+              <div class="label">Dev panel (collapsible)</div>
+              <p>📱 Phone: +1604… ▾ &nbsp; 🔄 Reset</p>
+              <p><strong>Session</strong> · stage 2/6 · active</p>
+              <pre style="font-size:10px;background:#f4f2ec;padding:6px;border-radius:6px">{"partners":"Alex &amp; Sam"}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>Two-pane workbench</h3>
+      <p>Plain full-height chat on the left, persistent inspector on the right. No phone chrome — maximizes information density for debugging.</p>
+      <div class="mockup">
+        <div class="mockup-body">
+          <div style="display:flex;gap:0;border:1px solid #ccc;border-radius:8px;overflow:hidden">
+            <div style="flex:1.4;padding:10px;font-size:11px;background:#fdfcf8">
+              <div class="label">Conversation</div>
+              <div style="background:#e8e6df;border-radius:10px;padding:5px 8px;margin:6px 40px 4px 0">Hi! I'm Ellie — who are the two of you?</div>
+              <div style="background:#3e5c50;color:#fff;border-radius:10px;padding:5px 8px;margin:4px 0 4px 40px">Alex &amp; Sam</div>
+              <div style="background:#e8e6df;border-radius:10px;padding:5px 8px;margin:4px 40px 8px 0">Love it. What's your wedding date?</div>
+              <div style="display:flex;gap:4px"><input class="mock-input" style="font-size:11px;flex:1" placeholder="Type a message…"><button class="mock-button" style="font-size:11px">Send</button></div>
+            </div>
+            <div style="flex:1;padding:10px;font-size:11px;border-left:1px solid #ccc;background:#f7f5ef">
+              <div class="label">Inspector</div>
+              <p>Phone <strong>+1 604 555 0199</strong> ▾ · <u>Reset</u></p>
+              <table style="font-size:10px;width:100%"><tr><td>stage</td><td>2 / 6 (region)</td></tr><tr><td>status</td><td>active</td></tr><tr><td>couple_id</td><td>—</td></tr><tr><td>event_id</td><td>—</td></tr></table>
+              <pre style="font-size:10px;background:#efede5;padding:6px;border-radius:6px">{"partners":"Alex &amp; Sam",
+ "wedding_date":"2026-09-12"}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>Three-column messaging admin</h3>
+      <p>Session list on the left (all simulated phones), chat in the middle, inspector right. Scales to many test conversations, but heaviest to build.</p>
+      <div class="mockup">
+        <div class="mockup-body">
+          <div style="display:flex;gap:0;border:1px solid #ccc;border-radius:8px;overflow:hidden;font-size:11px">
+            <div style="flex:0.7;padding:8px;background:#efede5;border-right:1px solid #ccc">
+              <div class="label">Sessions</div>
+              <p style="background:#fff;border-radius:6px;padding:4px">+1604…0199<br><small>stage 2 · active</small></p>
+              <p style="padding:4px">+1604…0231<br><small>complete ✓</small></p>
+              <button class="mock-button" style="font-size:10px">+ New phone</button>
+            </div>
+            <div style="flex:1.3;padding:8px;background:#fdfcf8">
+              <div style="background:#e8e6df;border-radius:10px;padding:5px 8px;margin:4px 30px 4px 0">Hi! I'm Ellie…</div>
+              <div style="background:#3e5c50;color:#fff;border-radius:10px;padding:5px 8px;margin:4px 0 4px 30px">Alex &amp; Sam</div>
+              <div style="display:flex;gap:4px;margin-top:6px"><input class="mock-input" style="font-size:11px;flex:1" placeholder="Message"><button class="mock-button" style="font-size:11px">Send</button></div>
+            </div>
+            <div style="flex:0.9;padding:8px;background:#f7f5ef;border-left:1px solid #ccc">
+              <div class="label">Inspector</div>
+              <p>stage 2/6 · active</p>
+              <pre style="font-size:10px;background:#efede5;padding:5px;border-radius:6px">{"partners":"Alex &amp; Sam"}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ellie — Wedding Planning Assistant</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink:'#21241D', canvas:'#F0EBE1', paper:'#FFFFFF', paper2:'#FBF8F2',
+          pine:'#2F4A3C', pineDk:'#243A2F', pineSoft:'#5E7A6B',
+          clay:'#B5673F', gold:'#A8843A', plum:'#7A4A63', sky:'#3E6B7A',
+          line:'#E5DFD3', line2:'#D8D0C0', mute:'#6E7167', mute2:'#8C8E80', faint:'#A6A597',
+        },
+        fontFamily: {
+          display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+          serif:   ['Newsreader', 'Georgia', 'serif'],
+          sans:    ['"Hanken Grotesk"', 'system-ui', 'sans-serif'],
+          mono:    ['"Spline Sans Mono"', 'ui-monospace', 'monospace'],
+        },
+      },
+    },
+  };
+</script>
+
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<style>
+  html, body { background:#F0EBE1; color:#21241D; font-family:'Hanken Grotesk', system-ui, sans-serif; }
+  body { margin:0; min-height:100vh; }
+  *::selection { background:#2F4A3C; color:#FBF8F2; }
+  ::-webkit-scrollbar { width:11px; height:11px; }
+  ::-webkit-scrollbar-track { background:#F0EBE1; }
+  ::-webkit-scrollbar-thumb { background:#D8D0C0; border-radius:999px; border:3px solid #F0EBE1; }
+  ::-webkit-scrollbar-thumb:hover { background:#C3B9A6; }
+  .no-scrollbar::-webkit-scrollbar { display:none; }
+  .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .marquee-track { animation: marquee 34s linear infinite; }
+  @keyframes pulse-dot { 0%,100% { opacity:1; transform:scale(1);} 50% { opacity:.35; transform:scale(.8);} }
+  .pulse-dot { animation: pulse-dot 1.3s ease-in-out infinite; }
+  @keyframes flash-confirm { 0%,100% { box-shadow:0 0 0 0 rgba(47,74,60,.5);} 50% { box-shadow:0 0 0 7px rgba(47,74,60,0);} }
+  .flash-confirm { animation: flash-confirm 1.5s ease-out infinite; }
+  @keyframes swap-in { from { opacity:0; transform: translateY(8px) scale(.985);} to { opacity:1; transform:none;} }
+  .swap-in { animation: swap-in .4s cubic-bezier(.2,.7,.2,1); }
+  @keyframes blink { 50% { opacity:0; } }
+  .blink { animation: blink 1s steps(1) infinite; }
+  * { -webkit-tap-highlight-color: transparent; }
+  [data-lucide] { width:1em; height:1em; }
+  textarea, input { font-family:inherit; }
+  /* Cormorant has tall intrinsic metrics; comfortable leading keeps multi-line titles clear. */
+  h1.font-display { line-height: 1.16 !important; }
+  h2.font-display { line-height: 1.18 !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="env,react" src="app2/data.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app2/primitives.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app2/intake.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app2/coordination.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app2/confirm.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app2/dashboard.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app2/profile.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app2/app.jsx"></script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RIDER — Venue Booking Assistant</title>
+
+<!-- Resources referenced as strings in JSX (mockdata.jsx). Lifted for the bundler. -->
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&auto=format&fit=crop&q=80" data-resource-id="venue1" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1493676304819-0d7a8d026dcf?w=900&auto=format&fit=crop&q=80" data-resource-id="venue2" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=900&auto=format&fit=crop&q=80" data-resource-id="venue3" />
+<meta name="ext-resource-dependency" content="https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?w=900&auto=format&fit=crop&q=80" data-resource-id="venue4" />
+
+<!-- Fonts: Archivo Black for display, Space Grotesk for UI, JBM for mono -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+
+<!-- Tailwind (local copy of v3 Play-CDN equivalent for offline bundling) -->
+<script src="tailwind.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ink: '#0A0A0A',
+          paper: '#FFFFFF',
+          acid: '#00FF66',
+          pink: '#FF0055',
+          amber: '#FFB800',
+          line: '#1F1F1F',
+          line2: '#2A2A2A',
+          mute: '#7A7A7A',
+          mute2: '#A8A8A8',
+        },
+        fontFamily: {
+          display: ['"Archivo Black"', 'system-ui', 'sans-serif'],
+          sans: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        },
+      },
+    },
+  };
+</script>
+
+<!-- Lucide icons (global) -->
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+
+<!-- React + Babel -->
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<style>
+  html, body { background:#0A0A0A; color:#fff; font-family:'Space Grotesk', system-ui, sans-serif; }
+  body { margin:0; min-height:100vh; }
+  *::selection { background:#00FF66; color:#000; }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width:10px; height:10px; }
+  ::-webkit-scrollbar-track { background:#0A0A0A; }
+  ::-webkit-scrollbar-thumb { background:#2A2A2A; border-radius:0; }
+  ::-webkit-scrollbar-thumb:hover { background:#3A3A3A; }
+
+  /* Hide scrollbar on horizontal carousel */
+  .no-scrollbar::-webkit-scrollbar { display:none; }
+  .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
+
+  /* Marquee for live status */
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .marquee-track { animation: marquee 30s linear infinite; }
+
+  /* Pulsing dot */
+  @keyframes pulse-dot {
+    0%, 100% { opacity:1; transform:scale(1); }
+    50% { opacity:.4; transform:scale(.8); }
+  }
+  .pulse-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+
+  /* Flashing confirm */
+  @keyframes flash-confirm {
+    0%, 100% { background:#00FF66; box-shadow:0 0 0 0 rgba(0,255,102,.6); }
+    50% { background:#00FF66; box-shadow:0 0 0 8px rgba(0,255,102,0); }
+  }
+  .flash-confirm { animation: flash-confirm 1.4s ease-out infinite; }
+
+  /* Flashing magenta (for date-shift resync CTA) — only animates the box-shadow,
+     not the background, so it can sit on a fuchsia button without overriding it. */
+  @keyframes flash-magenta {
+    0%, 100% { box-shadow:0 0 0 0 rgba(217,70,239,.6); }
+    50%      { box-shadow:0 0 0 8px rgba(217,70,239,0); }
+  }
+  .flash-magenta { animation: flash-magenta 1.4s ease-out infinite; }
+
+  /* Soft entrance for swapped card */
+  @keyframes swap-in {
+    from { opacity:0; transform: translateY(8px) scale(.98); }
+    to   { opacity:1; transform: translateY(0) scale(1); }
+  }
+  .swap-in { animation: swap-in .35s cubic-bezier(.2,.7,.2,1); }
+
+  /* typing cursor */
+  @keyframes blink { 50% { opacity:0; } }
+  .blink { animation: blink 1s steps(1) infinite; }
+
+  /* Disable iframe blue tap highlight */
+  * { -webkit-tap-highlight-color: transparent; }
+
+  /* Lucide icon sizing default */
+  [data-lucide] { width:1em; height:1em; }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<!-- Bundler thumbnail — fullscreen splash while assets unpack. Brutalist RIDER logotype. -->
+<template id="__bundler_thumbnail" data-bg-color="#0A0A0A">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#0A0A0A" />
+    <!-- Diagonal stripe field -->
+    <defs>
+      <pattern id="stripes" patternUnits="userSpaceOnUse" width="56" height="56" patternTransform="rotate(45)">
+        <rect width="56" height="56" fill="#0A0A0A" />
+        <rect width="28" height="56" fill="#141414" />
+      </pattern>
+    </defs>
+    <rect width="1200" height="800" fill="url(#stripes)" />
+    <!-- Acid block + R -->
+    <g transform="translate(440 280)">
+      <rect width="120" height="120" fill="#00FF66" />
+      <text x="60" y="92" font-family="Archivo Black, Impact, sans-serif" font-size="96" font-weight="900" fill="#0A0A0A" text-anchor="middle">R</text>
+    </g>
+    <!-- RIDER wordmark -->
+    <text x="580" y="376" font-family="Archivo Black, Impact, sans-serif" font-size="120" font-weight="900" fill="#FFFFFF" letter-spacing="-2">RIDER</text>
+    <!-- Subline -->
+    <text x="600" y="464" font-family="JetBrains Mono, ui-monospace, monospace" font-size="22" fill="#7A7A7A" letter-spacing="6" text-anchor="middle">VENUE  ·  BAND  ·  GEAR  ·  PROMO</text>
+    <!-- Loading bar -->
+    <rect x="450" y="540" width="300" height="6" fill="#1F1F1F" />
+    <rect x="450" y="540" width="180" height="6" fill="#00FF66">
+      <animate attributeName="width" values="0;300;0" dur="2.4s" repeatCount="indefinite" />
+    </rect>
+  </svg>
+</template>
+
+<script type="text/babel" data-presets="env,react" src="mockdata.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="primitives.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/profile.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/intake.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/coordination.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/instruments.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/venuepreview.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/gatekeeper.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/confirm.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="screens/dashboard.jsx"></script>
+<script type="text/babel" data-presets="env,react" src="app.jsx"></script>
+
+</body>
+</html>
