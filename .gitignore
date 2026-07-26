@@ -14,3 +14,12 @@ __pycache__/
 # Local env files
 .env
 .env.local
+
+# Hand-researched vendor data. These carry real businesses' booking addresses --
+# personal contact data we hold in order to email them, not something to publish
+# into git history where it cannot be deleted. The catalogue in Postgres is the
+# record; these files are the working papers behind an import.
+# backend/scripts/import_vendors_xlsx.py and apply_research_csv.py read them from
+# here (`parents[2]`), so they stay at the root rather than moving.
+/wedding_vendors_whistler.xlsx
+/hotels_researched*.csv
