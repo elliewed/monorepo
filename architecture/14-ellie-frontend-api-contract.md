@@ -107,10 +107,15 @@ Powers: the top-nav identity, the Profile slide-over, intake pre-fill, the locke
 ```jsonc
 { "id","user_id","partner_one_name","partner_two_name","wedding_date","region",
   "guest_count","budget_cents","home_lat","home_lng","home_label","avatar_initial",
+  "deposit_status":"none|requested|approved|accepted|declined",
+  "planner_unlocked": false,
+  "estimates_cleared_at": null,
   "preferences": { "couple_id","negotiation_mode":"human","auto_decisions":{} } }
 ```
 
 The couple's `preferences.negotiation_mode` seeds the global Full-auto / Human-confirm toggle.
+
+**`estimates_cleared_at`** (migration 0056) — timestamp or null; null means the Estimates step renders its sealed teaser. Only an admin sets it (`POST /api/admin/couples/{id}/estimates`); the couple has no route that opens it. `adaptCouple` maps it to the boolean `estimatesCleared` and **fails closed** when the field is absent, so an older backend seals rather than leaks. It replaced `deposit_status !== "none"`, which the couple set themselves by booking a consultation — see PRICING.md §7.1 for why booking a call is not a review.
 
 ---
 
@@ -335,8 +340,14 @@ Powers: the Confirm **Replies** tab (inbound messages) and any thread drill-down
 { "id","event_id","vendor_id","status","hold_until","counter_payload",
   "counter_is_date_shift","escalates_at",
   "messages":[{ "id","outreach_thread_id","direction":"outbound|inbound",
-                "channel":"email|booker_portal","status_signal","subject","body","created_at" }] }
+                "channel":"email|booker_portal|sandbox","status_signal","subject","body","created_at" }] }
 ```
+
+**No `booker_token` on this payload.** It used to carry `booker_token` / `booker_token_expires_at`; both were removed. That token is the *vendor's* credential for `/b/{token}`, where `POST /confirm` books the slot and mails "you've been chosen" to a real vendor — serving it to the couple handed them the ability to forge their own vendor's confirmation. Nothing in `web/` ever read it. Do not add it back.
+
+`channel: "sandbox"` (migration 0055) marks a reply replayed through the dev-only `POST /api/events/{id}/parse-inbound`. It is recorded but never attests anything: `status_source` stays `'engine'`, so it releases no contacts and moves no money.
+
+`status_signal: "unverified_sender"` marks an inbound email whose `From` did not bind to the thread's vendor. The message is stored so it appears in the timeline, but no state was applied.
 
 ---
 
@@ -538,25 +549,25 @@ orchestration over those services, mirroring the coordination router's shape (§
 
 ---
 
-## 14. Billing — `/api/events/{id}/billing*`, `/api/billing/pay-mock/{token}`
+## 14. Billing — `/api/events/{id}/billing`, `/api/billing/pay-mock/{token}`
 
-Powers a billing summary surface (fee status, deposit credit, mechanical refund tier, contact-handoff
-gate state) and the couple-facing effect of billing on **§3**'s `RawVendor.attributes` — no dedicated
-screen yet (see the frontend follow-up in the billing plan). Policy lives in `core/billing.py`
-(pure functions), lifecycle in `services/billing/fees.py`. Migration `0026_billing.sql` adds the
-`billing_fees` table.
+**There is no package fee and no tier ladder.** The couple pays a single typed quote once, before
+outreach begins (§3.2 of PRICING.md, migration `0040`); confirming a vendor never bills them again.
+This endpoint is a read-only summary of that quote's state — what's owed, what's still refundable,
+and the contact-handoff gate — plus the dev pay-mock endpoint. Policy lives in `core/billing.py`
+(pure functions), lifecycle in `services/billing/fees.py`.
 
 | Method | Path | Purpose | Request → Response |
 |---|---|---|---|
 | `GET` | `/api/events/{id}/billing` | Fetch the billing summary for an event. | → `EventBilling`. |
-| `POST` | `/api/events/{id}/billing/invoice` | (Re)send the package-fee invoice — covers confirms that arrived via email inbound, where nothing invoices inline. 404 if no package fee exists yet. | → `BillingFee`. |
-| `POST` | `/api/billing/pay-mock/{token}` | Dev-only simulated payment for a fee (mock `PAYMENTS_MODE` only; 404 in real mode). The billing twin of `/api/quotes/pay-mock/{token}`. | → `{ paid: true }`. |
+| `POST` | `/api/billing/pay-mock/{token}` | Dev-only simulated payment for a fee (mock `PAYMENTS_MODE` only; 404 in real mode). The billing twin of `/api/deposit/pay-mock/{token}`. | → `{ paid: true }`. |
 
 ```jsonc
 // EventBilling
-{ "package_fee": null | {…BillingFee},
-  "change_fees": [ {…BillingFee} ],
-  "deposit_credit_cents": 0,
+{ "change_fees": [ {…BillingFee} ],   // always [] — historical only, see below
+  "quote_cents": 450000,              // the couple's quote, mirrored from `deposits`
+  "nonrefundable_cents": 0,
+  "refundable_cents": 450000,         // §5's ladder as money, not just a label
   "refund_tier": "full_refund" | "deposit_forfeit" | "non_refundable",
   "contact_unlocked": false }
 ```
@@ -564,50 +575,36 @@ screen yet (see the frontend follow-up in the billing plan). Policy lives in `co
 ```jsonc
 // BillingFee
 { "id","event_id",
-  "kind": "package" | "change",
-  "amount_cents": 250000,
+  "kind": "package" | "change",       // 'package' is legacy; never created for a new quote
+  "amount_cents": 15000,
   "status": "due" | "invoiced" | "paid" | "waived",
-  "description": "Ellie package fee — 4 vendor slot(s)",
+  "description": null,
   "invoice_id": null, "invoice_url": null,
   "created_at","paid_at": null }
 ```
 
-**Package fee** — created idempotently at the event's first vendor confirmation (the coordination
-`accept` chokepoint calls `ensure_package_fee`), flat by coordination-item count (slot tier), minus
-any paid quote deposit credit, floored at 0 (a fully-credited fee is created already `paid`):
-
-| Tier (slot count) | Env var | Default |
-|---|---|---|
-| ≤ 1 | `BILLING_TIER_SMALL_CENTS` | `150000` |
-| ≤ 4 | `BILLING_TIER_STANDARD_CENTS` | `250000` |
-| 5+ | `BILLING_TIER_FULL_CENTS` | `400000` |
-
-**Metered brief changes** — a couple-initiated `PATCH /api/events/{id}` that touches `brief` *after*
-outreach has begun inserts a `change`-kind `billing_fees` row. The first `BILLING_FREE_CHANGES`
-(default `2`) are `waived` (`amount_cents: 0`); every one after that is `due` at
-`BILLING_CHANGE_FEE_CENTS` (default `15000`). Vendor-driven brief rewrites (`cascade_resync`) bypass
-this route and are never metered.
+**`change_fees` is a historical field, not a live one.** Before the quote model, a metered
+per-change fee (first two free, then a flat amount) wrote `change`-kind `billing_fees` rows. It was
+removed — brief edits are free at any point, including after outreach begins (PRICING.md §6) — and
+`PATCH /api/events/{id}` writes no `billing_fees` rows at all. `change_fees` still queries the table
+for compatibility with any pre-existing rows; on any event created after the removal it is always `[]`.
 
 **Refund tier** — mechanical, derived from pipeline state, no manual judgment call:
 
-| `refund_tier` | Condition |
-|---|---|
-| `full_refund` | No outreach sent yet (no `engine.transmit_initial_wave` audit row). |
-| `deposit_forfeit` | Outreach sent, but no candidate confirmed yet. |
-| `non_refundable` | At least one coordination candidate is `confirmed`. |
+| `refund_tier` | Condition | `refundable_cents` |
+|---|---|---|
+| `full_refund` | No outreach sent yet (no `engine.transmit_initial_wave` audit row). | `quote − nonrefundable` |
+| `deposit_forfeit` | Outreach sent, but no candidate confirmed yet. | `0` |
+| `non_refundable` | At least one coordination candidate is `confirmed`. | `0` |
 
-**Contact-handoff redaction** — until the package fee is `paid` (`contact_unlocked: false`), every
-`RawVendor.attributes` the couple can see (via `GET /api/events/{id}/coordination`, §3) has direct-contact
-keys stripped server-side: `booker_email`, `contact_email`, `booker_phone`, `phone`, `email`. Display-only
-keys like `booker_name` are unaffected. This is a coordination-response concern, not a separate field —
-the FE sees the same `RawVendor` shape with those keys simply absent until `contact_unlocked` flips true.
+**Contact-handoff redaction** — until a vendor is **confirmed** (`contact_unlocked: false` — not a
+payment gate; the quote is already paid by the time outreach runs), every `RawVendor.attributes` the
+couple can see (via `GET /api/events/{id}/coordination`, §3) has direct-contact keys stripped
+server-side: `booker_email`, `contact_email`, `booker_phone`, `phone`, `email`. Display-only keys like
+`booker_name` are unaffected. This is a coordination-response concern, not a separate field — the FE
+sees the same `RawVendor` shape with those keys simply absent until `contact_unlocked` flips true.
 
 The same gate covers thread messages (§5): until `contact_unlocked`, every `OutreachMessage` in the
 threads responses arrives with `body: null` and `payload: {"redacted": true}` — inbound bodies and
 `payload.from_address` carry vendor contact details. Timeline metadata (`direction`, `channel`,
 `status_signal`, `subject`, `created_at`) is unaffected, so the thread timeline still renders.
-
-**Deposit credit semantics** — the paid quote deposit is consumed **once across a couple's events**,
-not once per event. `EventBilling.deposit_credit_cents` is: the credit actually applied to this
-event's package fee (the fee row's `deposit_credit_cents`, migration `0027`) once a fee exists; before
-any fee exists, the couple's *remaining* credit (deposit minus what earlier events' fees consumed).

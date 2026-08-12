@@ -6,7 +6,7 @@
 
 > **Note on a missing document.** Billing module docstrings and migration 0026 used to cite `BILLING-MODEL-PROPOSAL.md` as the strategic source of truth. **That file has never existed anywhere in the repo.** The surviving citations have been repointed here; the closest historical reconstruction is `docs/superpowers/plans/2026-07-12-billing-model.md`. **This file is the billing source of truth.**
 
-> **Where the numbers live.** `core/billing.py` holds the guardrail bounds and the change fee as plain constants — there are no billing env vars, so a box that was never configured cannot charge the wrong amount. The *price itself* is no longer a constant: it is typed per couple, which is why §3.2 exists.
+> **Where the numbers live.** `core/billing.py` holds the guardrail bounds as plain constants — there are no billing env vars, so a box that was never configured cannot charge the wrong amount. The *price itself* is no longer a constant: it is typed per couple, which is why §3.2 exists.
 
 ---
 
@@ -16,10 +16,10 @@
 |---|---|---|---|
 | Card on file | **$0** — nothing is charged | Before the planner opens | n/a — no money moves |
 | **The quote** | **typed per couple** | Once, before vendor outreach begins | Partly — see §5 |
-| Brief changes after vendors engaged | **$75** flat, per change | At the time of the change | First two free |
+| Brief changes | **$0** — free, at any point | — | n/a — no money moves |
 | Everything else | $0 | — | — |
 
-There is **one invoice**. Confirming a vendor costs nothing further.
+There is **one invoice**. Confirming a vendor costs nothing further, and changing the brief costs nothing at all.
 
 Couples always **sign vendor contracts themselves and pay vendors directly**. Ellie is never a party to a vendor agreement and never touches vendor money.
 
@@ -92,22 +92,42 @@ Notes:
 - Refunds are issued manually from the Stripe dashboard. There is deliberately no refund API.
 - No failed-payment fee — junk-fee territory in B2C.
 
-## 6. Change metering
+## 6. Brief changes — free
 
 | Phase | Policy |
 |---|---|
 | Before outreach begins | **Unlimited free edits** to the brief |
-| After vendors are engaged | First **two changes free**, then **$75 flat** per change |
+| After vendors are engaged | **Unlimited free edits** to the brief |
 
-Every change to the event **brief** after outreach begins meters — date, guest count, location, budget, vendor lineup. Renaming the event and empty edits never meter. There is **no material/cosmetic classifier**, so customer-facing copy says "changes to your brief" — never "material changes" with a free-cosmetic carve-out we cannot enforce.
+Changing the brief costs nothing, at any point — date, guest count, location, budget, vendor lineup. The couple is billed **once**, on the quote (§3), and nothing they do afterwards meters.
 
-> **Known gap (pre-dates the quote model).** `PATCH /events/{id}` writes `billing_fees` rows with `kind='change'` and `status='due'`, but **nothing ever invoices them**. They accrue and display and are never billed. The package-fee invoicer that would have been adapted for this was deleted with the tier model; wiring `kind='change'` into an invoice path is outstanding work.
+> **History.** There was a per-change fee here (first two free, then $75 flat, written to `billing_fees` with `kind='change'`). It was removed: nothing ever invoiced those rows, and `PATCH /events/{id}` is now also how the planner persists `brief.flow_state` — the couple's position in the flow — so a metered brief would have billed people for navigating tabs. The `kind` check constraint in migration 0026 still permits `'change'` so historical rows stay readable; nothing writes them.
 
 ## 7. The handoff gate — why it survived
 
-Vendor contact details, inbound reply bodies, and the live snapshot are withheld until **a vendor is confirmed** (`contact_unlocked` → `any_confirmed`). Redaction keys are `core/billing.py::CONTACT_KEYS`, applied in `coordination.py`, `threads.py`, and `services/live/snapshot.py`.
+Vendor contact details, inbound reply bodies, and the live snapshot are withheld until **that vendor is confirmed by the vendor** (`contact_unlocked` → `confirmed_vendor_ids`, which since migration 0055 requires `status_source = 'vendor'`). Redaction keys are `core/billing.py::CONTACT_KEYS`, applied in `coordination.py`, `threads.py`, and `services/live/snapshot.py`.
 
 This used to be pay-to-unlock, keyed to the package fee. Under one up-front payment that predicate would be open from the first candidate walk, and everything under it would be dead code. **The gate is not about money — it is anti-disintermediation.** Ellie sources the vendor list; releasing every contact before there is a deal lets a couple take that list and book around her, and a couple who has already paid in full has *less* holding them, not more. So the trigger moved to "there is something to hand off", which is what the couple actually bought.
+
+**Who counts as having confirmed (migration 0055).** `status_source` records who attested a candidate's status, and only `'vendor'` releases contacts or moves the refund ladder:
+
+| `status_source` | Set by | Releases contacts? | Moves the refund ladder? |
+|---|---|---|---|
+| `'vendor'` | the booker portal, or an inbound email whose sender binds to the thread's vendor | **yes** | **yes** |
+| `'couple'` | the tracker's relabel menu, `/accept`, a couple-added vendor booked off-platform | only if the couple supplied that vendor themselves | no |
+| `'engine'` | nobody attested it | no | no |
+
+Before 0055 both gates keyed on `'engine'` — which is the column's **default**, so every write path that never named it read as "a vendor said yes". A couple who reached the booker portal could release a sourced vendor's details with no vendor having replied. `'engine'` now means "unattested" and fails closed.
+
+## 7.1 The estimates review gate
+
+The Estimates step (`/plan/<eventId>/estimates`) is sealed until an admin clears the couple: `couples.estimates_cleared_at` (migration 0056), set via `POST /api/admin/couples/{id}/estimates` from the console drawer. Null = sealed. Re-sealing is allowed and expected after a brief change that moves the date, region or guest count, since that re-derives every slot spec.
+
+It replaced `deposit_status != 'none'` — an unlock the **couple** triggers by booking a consultation. That put a dollar-precise headline total in front of them with nobody here having read it, and most of what it sums is not observed pricing (`vendors.fee_source` is largely `'estimated'`; `choose_offering` averages rooms seating 20 against rooms seating 400).
+
+**This is a review gate, not a confidentiality boundary, and nothing in the product may claim otherwise.** The per-vendor bands the total aggregates render one step earlier on the Venues/Vendors ranking cards, which is what those cards are for. What the seal buys is that no *authoritative-looking total* reaches a couple unread. Making it a real confidentiality boundary means gating per-vendor pricing everywhere until cleared — a product decision about the ranking steps, not a change to the Estimates screen.
+
+It is deliberately independent of the deposit ladder: "we have read these numbers" and "they have paid" are different questions, and welding them would mean you could not clear a couple without quoting them, or quote one without vouching for figures you had not checked.
 
 ## 8. What we deliberately do not charge
 
@@ -132,8 +152,10 @@ Each is a decision, not an omission:
 | Pricing on one surface | console only; token review link 403s on approve |
 | Outreach gate | `deposit_satisfied` → 409 `deposit_required` at six enforcement sites |
 | Refund state | `refundable_cents()` from the `agent_actions` outreach timestamp + confirmed candidates; surfaced by `GET /api/events/{id}/billing` |
-| Anti-disintermediation handoff | `contact_unlocked` → `any_confirmed`; `CONTACT_KEYS` redaction in coordination, threads, live snapshot |
-| Change metering | `PATCH /events/{id}` records waived/due `billing_fees` rows once outreach has begun |
+| Anti-disintermediation handoff | `contact_unlocked` → `confirmed_vendor_ids` (requires `status_source='vendor'`, 0055); `CONTACT_KEYS` redaction in coordination, threads, live snapshot |
+| Confirmation provenance | `coordination_candidates.status_source` ∈ (`engine`,`couple`,`vendor`) (0044, widened 0055); stamped by `services/inbound/handler.py`, `accept_candidate`, `insert_couple_vendor`; enumeration test `tests/test_confirm_provenance.py` |
+| Estimates review gate | `couples.estimates_cleared_at` (0056); `POST /api/admin/couples/{id}/estimates`; seal rendered by `ConfirmScreen.tsx` (§7.1) |
+| Brief changes | `PATCH /events/{id}` writes no `billing_fees` rows, ever — free at any point (§6) |
 
 Deliberately **not built**: payout rails, e-signature, escrow, refund API, percentage-of-contract, vendor-side commissions, charging the saved card off-session (the quote goes out as a hosted invoice), and change-fee invoicing (§6).
 
@@ -144,8 +166,6 @@ Deliberately **not built**: payout rails, e-signature, escrow, refund API, perce
 | Card gate | $0 SetupIntent | Whether a soft gate is enough |
 | `QUOTE_MAX_CENTS` (no floor) | $15,000 ceiling, no minimum | Low is unblocked on purpose; the ceiling stays high enough never to block a real quote, low enough to catch a slipped digit. Revisit once real quotes exist |
 | `NONREFUNDABLE_WARN_PCT` | 50 | A threshold that fires on ordinary quotes trains the operator to click past the one that matters |
-| Change fee | $75 | Should roughly cover the marginal agent + review cost of a re-negotiation round |
-| Free changes | 2 | Generosity vs abuse |
 | Typical quote | — | No anchor exists yet. Local planners charge 10–20% of budget; that is the only external reference |
 
 ## 11. Production configuration
@@ -156,7 +176,7 @@ Stripe (real payments) setup, in order:
 2. **Webhook**: add endpoint `https://<backend-host>/api/deposit/stripe-webhook`, subscribed to `invoice.paid`, `invoice.payment_succeeded`, and **`setup_intent.succeeded`**. Signing secret → `STRIPE_WEBHOOK_SECRET`. This one endpoint settles everything — `deposits.paid_at`, `billing_fees.paid_at`, and `couples.card_on_file_at`. **Miss `setup_intent.succeeded` and the planner never opens for anyone.**
 3. **CSP** — already in `web/next.config.ts`: `js.stripe.com` in `script-src`/`frame-src`, `hooks.stripe.com` in `frame-src`, `api.stripe.com` in `connect-src`.
 4. **Publishable key**: `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in the frontend environment, or Elements cannot mount and the planner never opens.
-5. **Amounts**: nothing to set. The guardrail bounds and change fee are compiled into `core/billing.py` and pinned by `tests/test_billing_policy.py`. There are no billing env vars — and note that the *price* is now typed per couple, so §3.2's guardrails are the only thing standing between a slipped digit and a live invoice. Do not widen the band casually.
+5. **Amounts**: nothing to set. The guardrail bounds are compiled into `core/billing.py` and pinned by `tests/test_billing_policy.py`. There are no billing env vars — and note that the *price* is now typed per couple, so §3.2's guardrails are the only thing standing between a slipped digit and a live invoice. Do not widen the band casually.
 6. **Optional knobs**: `STRIPE_CURRENCY` (default `usd`), `STRIPE_INVOICE_DUE_DAYS` (default `7`).
 7. **Database**: apply migrations through **0041** (`uv run python -m scripts.apply_migrations`) **before** deploying — 0040 is the billing prerequisite; 0041 (`markets`) is required for `/api/coverage/markets`.
 8. **Verify end-to-end**, in Stripe **test mode**: (a) list a card, confirm `card_on_file_at` lands via webhook and the planner opens; (b) quote a couple from the console, pay the hosted invoice with a test card, confirm `paid_at` lands and outreach unlocks. Rehearse in test mode — the amount is no longer pinned, so this matters more than it did.
