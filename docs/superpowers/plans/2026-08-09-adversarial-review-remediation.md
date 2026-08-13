@@ -15,10 +15,10 @@ Predecessor: [`2026-08-02-adversarial-review-remediation.md`](2026-08-02-adversa
 | **V7** keyboard/AT parity | **DONE** | committed + pushed |
 | **V1** confirmation provenance | **DONE** | migration 0055 (applied to the dev project *and* the throwaway test DB); `handle_inbound` stamps every status write; `any_engine_confirmed` → `any_vendor_confirmed` on `'vendor'` (D2); `confirmed_vendor_ids` likewise; `booker_token` off `OutreachThread`; `tests/test_confirm_provenance.py` |
 | **V8.2** signed thread ref + sender bind | **DONE** | landed with V1 as required. HMAC on `core/threadref.py`; the raw-UUID sub-address route closed; sender bound to the thread's vendor with a consumer-domain carve-out |
-| **V3** CASL footer | not started | blocked on D14 (no mailing address) |
-| **V4** `confirmed` honours negotiation mode | not started | |
-| **V5** provenance-weighted ranking | not started | |
-| **V6** budget leaks | not started | |
+| **V4** `confirmed` honours negotiation mode | **DONE** | `handoff_selected` approvals gate (no migration — `gate_type` is free text); `due_selected` holds while a gate is not `'approved'`; `mode` hoisted to function scope so both branches read one value. 4 tests incl. the rejected-gate polarity. CI green. |
+| **V6** budget leaks | **DONE** | counter-reply names no number (D7); `prompts/negotiate.md` in step + a drift test; the initial pitch's whole-budget fallback removed (found while sweeping, not in the plan); `candidate_fee` returns `None`. CI green. |
+| **V3** CASL footer | **BLOCKED** | D14 — no mailing address exists, and no code closes that. See §12.1. |
+| **V5** provenance-weighted ranking | not started | largest unit; needs the live `fee_source` distribution first |
 | **V8.1, V8.3–5** | not started | |
 
 **D10 — RESOLVED 2026-08-12: keep the gate, fix the docs. No code change.** Full reasoning in PRICING.md §7 ("There are two boundaries, not one"). Short version: D10's own words are *"fix the docs, not the gate"*, and that is correct for the thing it was actually about — the Gatekeeper showing an outbound draft's `to_address` after the deposit, which is inherent to reviewing a message and is now documented rather than treated as a leak. V1 item 3 over-read it into re-pointing `contact_unlocked` at `deposit_satisfied`, which would delete the anti-disintermediation gate, would be nearly a no-op taken literally (one consumer; the real redactions call `confirmed_vendor_ids` per vendor), and would collapse a per-vendor boundary into a per-couple one. **Item 3's remaining half shipped in V1:** `confirmed_vendor_ids` survives and requires `'vendor'`.
