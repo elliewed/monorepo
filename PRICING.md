@@ -119,6 +119,25 @@ This used to be pay-to-unlock, keyed to the package fee. Under one up-front paym
 
 Before 0055 both gates keyed on `'engine'` — which is the column's **default**, so every write path that never named it read as "a vendor said yes". A couple who reached the booker portal could release a sourced vendor's details with no vendor having replied. `'engine'` now means "unattested" and fails closed.
 
+### There are two boundaries, not one (decision D10, resolved 2026-08-12)
+
+They get conflated, and conflating them either breaks the product or gives the catalogue away. State both:
+
+| Boundary | What it releases | Where | Why |
+|---|---|---|---|
+| **Deposit paid** (`deposit_satisfied`) | the recipient address **of an outbound draft the couple is reviewing** | the Gatekeeper only (`GET /api/events/{id}/gatekeeper`, `routes/drafts.py`) | Inherent to the act. You cannot approve a message without seeing who it is addressed to, and the couple approving mail sent in their name is the product. |
+| **That vendor confirmed** (`status_source='vendor'`) | that vendor's contact details everywhere else — `vendors.attributes`, inbound reply bodies, meeting `booking_url`/`note`, the live snapshot | `coordination.py`, `threads.py`, `services/live/snapshot.py` | Anti-disintermediation, per the paragraph above. |
+
+**D10 said "deposit is the boundary — fix the docs, not the gate", and that is exactly right for the first row.** The Gatekeeper showing `to_address` after the deposit is correct behaviour the docs failed to describe, not a leak.
+
+It was then read as a mandate to re-point `contact_unlocked` at `deposit_satisfied`. That would apply it to the second row too, and it is wrong for three reasons:
+
+1. **It deletes the gate this section exists to justify.** A couple could pay the deposit, read every sourced vendor's address off their own shortlist, and book around Ellie — with *less* holding them than before, because they have already paid in full.
+2. **Taken literally it is nearly a no-op that makes things worse.** `contact_unlocked` is `bool(confirmed_vendor_ids(...))` with a single consumer (the `EventBilling` card). Every real redaction calls `confirmed_vendor_ids` per vendor. Re-pointing only the boolean would make the billing card claim "unlocked" while the tracker still redacts.
+3. **Confirmation is per vendor; the deposit is per couple.** Collapsing them re-introduces the defect `contact_unlocked`'s own docstring warns about — one confirmed caterer releasing every venue, photographer and florist at once.
+
+**So: the gate stays keyed to confirmation. Nothing to build; this table is the fix.**
+
 ## 7.1 The estimates review gate
 
 The Estimates step (`/plan/<eventId>/estimates`) is sealed until an admin clears the couple: `couples.estimates_cleared_at` (migration 0056), set via `POST /api/admin/couples/{id}/estimates` from the console drawer. Null = sealed. Re-sealing is allowed and expected after a brief change that moves the date, region or guest count, since that re-derives every slot spec.
