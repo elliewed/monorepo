@@ -1,247 +1,228 @@
 # LEGAL-TODO
 
-_Created 2026-08-12. Sibling to [DEPLOYMENT-TODO.md](DEPLOYMENT-TODO.md) (infrastructure) and [PRICING.md](PRICING.md) (the billing model)._
+_Created 2026-08-12. Rewritten 2026-08-12 after the engineering pass in §C._
+_Sibling to [DEPLOYMENT-TODO.md](DEPLOYMENT-TODO.md) (infrastructure) and [PRICING.md](PRICING.md) (the billing model)._
 
-> **This is not legal advice.** It is an engineering read of what the product does, what the law appears to require, and which gaps are blocked on a decision only a human can make. Everything in §1 and §2 should be confirmed with Canadian counsel before the first real vendor email goes out. §6 is a pre-written question list so that hour is cheap.
+> **This is not legal advice.** It is an engineering read of what the product does, what the law appears to require, and which gaps are blocked on a decision only a human can make. Everything in §A should be confirmed with Canadian counsel before the first real vendor email goes out. §B is a pre-written question list so that hour is cheap.
 
-**The shape of the problem:** almost nothing here is blocked on code. The blockers are two facts that do not exist yet — a legal entity and a mailing address — and both gate the same thing: the ability to send a commercial email to a stranger in Canada.
+**Where this stands.** The code side is done. Every vendor-facing email now leaves through one guarded path that checks the suppression list, appends a statutory identification footer, and refuses to send at all if it cannot attach a working unsubscribe link. Production refuses to boot without the values that footer needs.
+
+What remains is not code. It is **three facts that do not exist yet** — a legal name, a mailing address, and a contact route — plus one hour with a lawyer. When those three strings exist they are set as environment variables and outreach is legal to send. Nothing else is in the way.
 
 | Status | Meaning |
 |---|---|
-| 🔴 **BLOCKS LAUNCH** | Real mail cannot go out until this is resolved |
-| 🟠 **Before real users** | Fine while everything is mock/dev; not fine with live data |
-| 🟡 **Should fix** | Real exposure, not launch-blocking |
-| ⚪ **Track** | Watch it; no action yet |
+| 🔴 **BLOCKS LAUNCH** | Real mail cannot go out until a human does this |
+| 🟠 **Before real users** | Fine while mock/dev; not fine with live data |
+| 🟡 **Should do** | Real exposure, not launch-blocking |
+| ✅ **Done** | Shipped this pass; see §C |
 
 ---
 
-## 0. The two facts everything else waits on
+## 0. What binds us
 
-### 0.1 🔴 There is no legal entity
+Everything in this file traces back to one of the instruments below: nine statutes and regulations, which we cannot contract out of, and four private licences, which we accepted by using someone else's data. Two of the nine are conditional — incorporation law applies only once §A.1 is answered, and the tax registration arrives with revenue. The other seven bind us today.
 
-Decision **D14** recorded that Ellie is **not incorporated**. Under CASL the "sender" of a commercial electronic message must be identified, so with no company the sender is **an individual, and that individual's legal name goes in the footer of every vendor email** — permanently, in archived inboxes, at every venue in the corridor.
+The two that touch the product every single day are **CASL** (every vendor email) and **PIPEDA** (every couple record and every vendor address). If you read only two rows, read those.
 
-**What incorporating buys, beyond this footer:**
+### 0.1 Statutes and regulations
 
-- a company name instead of a personal one in every vendor email;
-- a **registered office address** that is already public record on BC Registries — which resolves §0.2 at no extra cost;
-- limited liability between the operator and the contracts §4 disclaims (the terms page's *"You sign everything; we sign nothing"* is a much stronger position from behind a corporate veil);
-- the ability to sign a Stripe / Resend / Postmark agreement as a business rather than a person.
+| Instrument | Governs | Where it binds this product | Enforced by | Teeth |
+|---|---|---|---|---|
+| **CASL** — *An Act to promote the efficiency and adaptability of the Canadian economy…*, S.C. 2010, c. 23 | commercial electronic messages | **every vendor email we send** — consent, identification, and a working unsubscribe | **CRTC** (Competition Bureau and OPC share jurisdiction) | AMPs to **$1M** (individual) / **$10M** (organisation) per violation, s.20 |
+| **Electronic Commerce Protection Regulations (CRTC)**, SOR/2012-36 | *what* must appear in a CEM | the footer's exact contents — s.2(1)(a)–(d) — and that it be "clearly and prominently" set out, s.3(1) | CRTC | as above; it is how CASL s.6(2) is satisfied |
+| **Electronic Commerce Protection Regulations (Governor in Council)**, SOR/2013-221 | CASL definitions and further exemptions | possibly relevant to the first-pitch exemption question | CRTC | as above |
+| **PIPEDA**, S.C. 2000, c. 5 | private-sector personal information, federally | couple data; accountability, access and breach duties; **s.4.01** is what lets us hold vendor business contact details at all | **Office of the Privacy Commissioner of Canada** | findings, Federal Court damages, breach-reporting offences |
+| **BC PIPA** — *Personal Information Protection Act*, S.B.C. 2003, c. 63 | private-sector personal information, within BC | BC is "substantially similar", so intra-provincial handling falls here rather than under PIPEDA | **BC Office of the Information & Privacy Commissioner** | orders — stronger than the OPC's |
+| **BPCPA** — *Business Practices and Consumer Protection Act*, S.B.C. 2004, c. 2 | consumer contracts, deceptive practices, distance sales | the quote, the non-refundable portion, and pre-payment disclosure | **Consumer Protection BC** | restitution, administrative penalties, cancellation rights |
+| **Competition Act**, R.S.C. 1985, c. C-34 | false or misleading representations | marketing claims — *"you approve, every message, every time"* was the live example, §C.3 | **Competition Bureau** | s.52 criminal; s.74.01 civil AMPs |
+| **BC Business Corporations Act**, S.B.C. 2002, c. 57 | incorporation, registered office | only once §A.1 is answered — and a registered office then solves §A.2 for free | BC Registries | — |
+| **Excise Tax Act**, R.S.C. 1985, c. E-15 | GST/HST | registration required past the $30k small-supplier threshold, §A.7 | **CRA** | back taxes, interest, penalties |
 
-**Recommendation:** incorporate (BC company, ~$350 filing + name approval, or ~$1,000–1,500 with a lawyer). It is the single action that unblocks the most items on this list. Sole proprietorship + a virtual mailbox is the cheaper path and is legal, but it publishes a person's name to every vendor and leaves the liability position weak.
+### 0.2 Private licences and terms — contracts, not statutes
 
-**Owner:** you. **Blocks:** §1.1, §1.2, and the quality of §4.
+Breaching these is not a regulatory matter. The realistic consequence is losing the data or the account, not a fine — which does not make it cheaper, because the catalogue is the product.
 
-### 0.2 🔴 There is no mailing address
+| Agreement | What we take under it | What it obliges |
+|---|---|---|
+| **ODbL 1.0** (OpenStreetMap) | the discovery layer of the vendor catalogue | attribution wherever OSM-derived data is rendered ✅; **share-alike** if the catalogue is a Derivative Database — unresolved, §B.3 |
+| **Google Maps / Places Platform Terms** | website, formatted address, photo refs, `place_id` | limits on caching content beyond `place_id` — §A.6, §B.4 |
+| **Yelp API Terms of Service** | officiant discovery | storage and display limits; scraping outside the API is prohibited outright — confirm which route was used, §A.6 |
+| **Anthropic Commercial Terms** | LLM drafting and classification | we are the controller, Anthropic the processor; content not used for training — now stated in the privacy policy ✅ |
 
-CASL s.6(2)(a) requires a **physical mailing address** in the message. Options, cheapest first:
+### 0.3 Claimed but not actually triggered
+
+The privacy policy offers **GDPR** and **CCPA** rights sections. Neither regime is engaged by planning weddings in the Sea-to-Sky corridor for Canadian couples — but a published promise is enforceable as a representation whether or not the statute applies. Either honour them or narrow the page. Do not leave a right advertised that no process exists to service. ⚪ Track.
+
+### 0.4 What was verified, and what was not
+
+Checked against the primary text this session: **CASL s.6(1), s.6(2), s.6(3), s.6(5)(b), s.6(6)(b)**; **SOR/2012-36 s.2(1) and s.3**; **PIPEDA s.2(1) "business contact information" and s.4.01**. Those are quoted accurately here and in the code comments, and they are the ones the build actually turns on.
+
+The remaining citations in §0.1 were **not** re-verified against primary text this pass. They are reliable at the level of "this is the statute that governs this", which is what §0 is for — but do not quote a section number out of them without checking it first.
+
+---
+
+## A. What only you can do
+
+### A.1 🔴 Decide the legal entity, then set three environment variables
+
+Decision **D14** recorded that Ellie is **not incorporated**. Under CASL the sender of a commercial electronic message must be identified, so with no company the sender is **an individual, and that individual's legal name goes in the footer of every vendor email** — permanently, in archived inboxes, at every venue in the corridor.
+
+**Why the law requires this, specifically.** CASL s.6(1) prohibits sending a commercial electronic message unless the recipient consented **and** "the message complies with subsection (2)". s.6(2)(a) requires the message to "set out prescribed information that identifies the person who sent the message and the person — if different — on whose behalf it is sent". The prescribed information is in the Electronic Commerce Protection Regulations (CRTC), SOR/2012-36, s.2(1):
+
+| Regulation | Requires | Comes from |
+|---|---|---|
+| s.2(1)(a) | the name the **sender** carries on business under | `ELLIE_LEGAL_NAME` — **you** |
+| s.2(1)(b) | the name the party **on whose behalf** it is sent carries on business under | resolved per message from the couple ✅ |
+| s.2(1)(c) | a statement identifying which is which | rendered ✅ |
+| s.2(1)(d) | a mailing address **and** a phone, email, or web address | `ELLIE_MAILING_ADDRESS`, `ELLIE_CONTACT` — **you** |
+
+> **Correction to the previous draft of this file.** It said naming the party on whose behalf a message is sent is something "people miss" and that "both likely need naming". It is not a judgment call — s.2(1)(b) prescribes it outright. That half is now built and enforced: a vendor email that cannot name the couple raises rather than sends.
+
+**What incorporating buys, beyond the footer:** a company name instead of a personal one in every vendor email; a **registered office address** already public on BC Registries, which resolves A.2 at no extra cost; limited liability behind the contracts the terms page disclaims (*"You sign everything; we sign nothing"* is a much stronger position from behind a corporate veil); and the ability to sign Stripe / Resend / Postmark agreements as a business rather than a person.
+
+**Recommendation:** incorporate (BC company, ~$350 filing + name approval, or ~$1,000–1,500 with a lawyer). Sole proprietorship + a virtual mailbox is cheaper and legal, but it publishes a person's name to every vendor and leaves the liability position weak.
+
+**Owner:** you. **Unblocks:** everything below.
+
+### A.2 🔴 Get a mailing address
+
+SOR/2012-36 s.2(1)(d) requires a **mailing address** in the message, and CASL s.6(3) requires the contact information to stay valid for **at least 60 days** after sending. Options, cheapest first:
 
 | Option | Cost | Notes |
 |---|---|---|
-| **Registered office of the corporation** | $0 once incorporated | Already public on BC Registries; often the lawyer's or accountant's address. **Best answer — see §0.1.** |
-| **Virtual mailbox / office** | ~$20–80/mo | Anytime Mailbox, Regus, Intelligent Office. A real street address that receives mail, which is what the regs contemplate. Reads professional to an events manager. **Recommended if not incorporating yet.** |
-| **Canada Post PO Box** | ~$200/yr | Generally accepted. Reads less established to a venue deciding whether you are real — which is exactly the question the vendor persona asked. |
-| **Founder's home address** | $0 | Legal and immediate. **Strongly discouraged:** it publishes a residence to every vendor contacted, permanently and irreversibly. |
+| **Registered office of the corporation** | $0 once incorporated | Already public on BC Registries. **Best answer — see A.1.** |
+| **Virtual mailbox / office** | ~$20–80/mo | Anytime Mailbox, Regus, Intelligent Office. A real street address that receives mail. Reads professional to an events manager. **Recommended if not incorporating yet.** |
+| **Canada Post PO Box** | ~$200/yr | Generally accepted. Reads less established to a venue deciding whether you are real. |
+| **Founder's home address** | $0 | Legal and immediate. **Strongly discouraged:** publishes a residence to every vendor, permanently and irreversibly. |
 
-**Owner:** you. **Blocks:** §1.1.
+**The 60-day rule is about the values, not the code.** Do not put a phone number in `ELLIE_CONTACT` that gets disconnected next month. The unsubscribe link itself is good for a year and is pinned by a test.
 
----
+### A.3 🔴 Set the variables, and the app boots
 
-## 1. CASL — Canada's Anti-Spam Legislation
+Once A.1 and A.2 exist, this is the whole remaining engineering task:
 
-Every message Ellie sends to a vendor is a commercial electronic message (CEM) sent to a business the couple has no prior relationship with.
-
-### 1.1 🔴 No identification footer exists anywhere
-
-`grep` finds no footer builder in the backend. s.6(2) requires the sender's **name**, **mailing address**, and **one other contact route** (email, phone, or web) valid for 60 days.
-
-There is a second requirement people miss. **s.6(2)(a) requires identifying the person who sent the message *and* the person on whose behalf it is sent, if different.** Ellie composes and sends; the couple is the party on whose behalf. **Both likely need naming.** The body already says *"planning the wedding of {couple_names}"* but not in the required form, and the operating entity appears nowhere at all.
-
-**Proposed footer** (every line deterministic — none of it goes through the model; a legal requirement must not be delegated to something that can hallucinate or time out):
-
-```
-—
-Sent by <Operating Entity Legal Name> on behalf of <Couple Names>,
-who are planning a wedding in <region>.
-This message was drafted by Ellie, an automated assistant, and sent
-under the couple's name.
-
-<Street address, City, BC, Postal Code>
-<contact email or phone>
-
-Not interested in wedding inquiries from us? Unsubscribe: <url>
+```bash
+fly secrets set \
+  ELLIE_LEGAL_NAME="<the name from A.1>" \
+  ELLIE_MAILING_ADDRESS="<the address from A.2, one line>" \
+  ELLIE_CONTACT="<phone, email, or URL — valid 60+ days>" \
+  PUBLIC_API_BASE_URL="https://ellie-backend.fly.dev"
 ```
 
-**Blocked on:** §0.1 (name), §0.2 (address). The engineering is one function (V3 in the remediation plan); the content is the blocker.
+**Until you do, a production build refuses to start**, by design — `core/safety.py::assert_production_safety()` lists all four as boot problems. There is no default and no placeholder, because a plausible-looking wrong legal address is worse than a refused send: it ships, and nobody notices.
 
-### 1.2 ⚪ The first pitch *may* be exempt — do not rely on it
+### A.4 🔴 One hour with counsel — questions in §B
 
-CASL **s.6(6)(b)** disapplies s.6(1) for a message *"sent to a person who is engaged in a commercial activity and consists solely of an inquiry or application related to that activity."* A couple emailing a venue's published booking address to ask about booking that venue is close to the paradigm case — and because s.6(1) is the provision requiring both consent and s.6(2) compliance, disapplying it plausibly takes the identification and unsubscribe requirements with it.
+### A.5 🟠 Put a person behind the Privacy Officer inbox
 
-**Three reasons this does not remove the work:**
+The privacy policy now designates a **Privacy Officer** role, commits to a 30-day response window, and describes the breach-reporting path. Canadian privacy law requires an organisation to designate a specific individual accountable for its compliance. The role is published; **a person has to actually answer it**. That is you until it is someone else. Write the one-page internal runbook while it is still cheap — it is the thing that is embarrassing to be missing *after* an incident.
 
-1. **"Solely an inquiry" is narrow.** The pitch carries a `{booker_link}` to Ellie's portal and is signed by a service the vendor never contacted. An inquiry that also promotes the intermediary is arguably not *solely* an inquiry.
-2. **The rest of the lifecycle is not an inquiry at all.** Negotiation replies, auto-advance follow-ups, "you've been chosen", meeting scheduling and day-of confirmations are ordinary CEMs. The exemption does not reach them.
-3. **The trust problem survives the exemption.** The vendor persona's actual complaint was that she could not tell who was writing to her. That is a conversion problem before it is a compliance one, and the fix is identical.
+### A.6 🟠 Confirm the third-party data positions
 
-**Position to take:** build the footer regardless. It costs one function and converts "we think we're exempt" into "it doesn't matter whether we're exempt."
+The catalogue is built from OpenStreetMap, Google Places, Yelp, and vendors' own sites. §C.4 documents which fields come from where — that audit is **done**, and it narrows two of the counsel questions. What remains is a business decision on each:
 
-**For counsel:** §6, question 1.
+- **Google Places** is used for *enrichment*, not discovery: `services/places/google.py` plus the `backfill_websites.py`, `backfill_addresses.py`, and `backfill_place_photos.py` scripts populate website, formatted address, and photo references, keyed by `place_id`. Places terms historically permit storing place IDs indefinitely while restricting other cached content. **Photos are the tightest constraint and the easiest to drop.** Decide: re-fetch on a schedule, or re-source those fields from OSM and vendor sites.
+- **Yelp** was used for officiants. Confirm whether that ran through the API or a scrape — the answer changes whether the retained data is permitted at all.
+- **OSM** attribution now appears in the privacy policy alongside the ODbL link ✅. The open question is share-alike, not attribution: §B.3.
 
-### 1.3 🟠 The unsubscribe mechanism exists but is not reliably attached
+### A.7 🟡 Sales tax
 
-`apps/api/unsubscribe_tokens.py` mints per-thread unsubscribe links and the machinery works. Two gaps:
-
-- **It fails silently.** `unsubscribe_link()` returns `None` when `PUBLIC_API_BASE_URL` is unset (`unsubscribe_tokens.py:72`), and the send proceeds anyway. In production that means every message ships with **no opt-out and nothing failing loudly.** Fix: add `PUBLIC_API_BASE_URL` to `core/safety.py::assert_production_safety()` so the app refuses to boot without it, and make the vendor-send wrapper raise rather than send when the link is unavailable.
-- **CASL requires the opt-out to be honoured within 10 business days** and to remain functional for 60 days. Worth confirming the token TTL matches (it is currently a 365-day link, which is safely longer).
-
-### 1.4 🟠 The suppression list guards 1 of ~10 vendor-facing sends
-
-`is_suppressed` has **exactly one call site in production code** — `services/coordination/drafts.py:823`, behind a function-local import. There are **13 `asend()` call sites**, of which 3 are couple-facing (`deposit.py` ×2, the couple digest). Every other vendor-facing path — thread replies, the handoff "you've been chosen", meeting emails, the booker portal, day-of activation — **can mail an address that has already unsubscribed.**
-
-Under CASL that is the expensive kind of violation: not "we failed to include a link" but "we were told to stop and did not." Administrative penalties run to $1M for an individual and $10M for an organisation per violation — rarely levied at that scale, but the exposure is real.
-
-**Fix:** one `vendor_send()` wrapper that every vendor-facing send goes through, which checks suppression, appends the footer, and requires a `thread_id` so `reply_to` and `list_unsubscribe` can never be omitted. That is V3 in the remediation plan; the code is ready to write the moment §0.1/§0.2 land. Add the enumeration test alongside it — the send-site count went from 12 to 13 during this session, which is exactly how a guard gets left off a new sibling.
-
-**Note:** `web/app/privacy/page.tsx:133-136` already promises suppression works. Today that promise is not kept.
-
-### 1.5 🟡 AI disclosure
-
-Decision **D4** = yes, disclose in the vendor footer. Not mandated by CASL, but:
-
-- it is the honest answer to the question the vendor persona actually asked;
-- AI-transparency rules are moving in Canada, and the EU AI Act's transparency articles are a plausible template (⚪ track);
-- it makes the *next* disclosure question cheaper because the pattern already exists.
-
-Included in the §1.1 footer draft.
+GST/HST on a planning service to BC consumers, plus PST considerations. Registration required above the $30k small-supplier threshold. Not urgent at zero revenue; the threshold arrives faster than expected.
 
 ---
 
-## 2. Third-party data — the quietest risk on this list
+## B. Questions for counsel
 
-The vendor catalogue is built from Google Places, Yelp and OpenStreetMap (named on `web/app/privacy/page.tsx:172`). Each has its own terms, and they differ.
+Written so a single paid hour covers all of it. **Q3 and Q4 are now scoped questions rather than open ones** because the provenance audit in §C.4 is done — bring that section.
 
-### 2.1 🟠 OpenStreetMap — ODbL attribution for the *data*, not just the map
+1. **Does the CASL s.6(5)(b) exemption cover our first pitch?** A couple's planner emails a venue's published booking address to ask about availability for a specific date. The message carries a link to our portal where the venue can reply. Does the embedded link defeat *"consists solely of an inquiry or application"*?
 
-Map **tiles** are attributed correctly (`web/app/_components/MapPickerInner.tsx:122` carries the OSM + CARTO notice). The **vendor data derived from OSM** is not attributed anywhere, and `services/sourcing/osm.py` carries no licence note.
+   > **Citation corrected.** The previous draft cited this as s.6(6)(b). The business-inquiry exemption is **s.6(5)(b)**: *"that is sent to a person who is engaged in a commercial activity and consists solely of an inquiry or application related to that activity."* **s.6(6)(b)** is the separate *transactional* exemption — a message that *"facilitates, completes or confirms a commercial transaction that the person to whom the message is sent previously agreed to enter into"* — which is what day-of confirmations to an already-booked vendor rely on. The code cites both correctly; this file had them merged.
 
-ODbL requires attribution for a Produced Work and has **share-alike obligations for a Derivative Database**. Whether a curated vendor list built from OSM extractions is a Derivative Database is a real question, and the answer changes what you must publish.
-
-**Action:** attribute OSM on any surface rendering OSM-derived vendor data, and get §6 question 3 answered before treating the catalogue as proprietary.
-
-### 2.2 🟠 Google Places — caching restrictions
-
-Google's Places terms restrict how long you may store Places content; historically place IDs may be stored indefinitely while most other fields must not be cached beyond ~30 days. The catalogue stores vendor names, addresses and contact details persistently.
-
-**Action:** determine which fields came from Places specifically (as opposed to OSM or the vendor's own site), and either re-fetch on a schedule or re-source them. This is the item most likely to be quietly non-compliant right now.
-
-### 2.3 🟠 Yelp — terms of service
-
-Yelp was used for officiants (`docs/superpowers/plans/2026-07-25-sourcing-verify-audit-fixes.md`). Yelp's API terms are restrictive about storage and display, and scraping outside the API is prohibited by its ToS. Confirm which route was used and whether the retained data is permitted.
-
-### 2.4 🟡 Vendor business contact data and PIPEDA
-
-Business contact information — name, title, work address, work email, work phone, collected to contact someone in a business capacity — is **excluded from PIPEDA's consent requirements** by s.4.01. That likely covers the catalogue.
-
-It stops covering it where a vendor is a sole proprietor whose business email *is* a personal one, which is common in this market. Worth a line in the privacy policy and a documented deletion path for a vendor who asks.
+   Note the exemption does not remove the work regardless: the rest of the lifecycle (negotiation replies, follow-ups, "you've been chosen", meeting scheduling) is not an inquiry at all, and the vendor's real complaint was never legal — she could not tell who was writing to her. The footer is built either way, which converts "we think we're exempt" into "it doesn't matter whether we're exempt."
+2. **Who must be identified under s.6(2)(a)** — us, the couple, or both — when we compose and send but the message goes on the couple's behalf and under their name? *(We have built for "both", per SOR/2012-36 s.2(1)(b). Confirm we have not over- or under-shot.)*
+3. **Is a curated vendor list built from OSM extractions a Derivative Database under ODbL**, triggering share-alike, or a Produced Work requiring attribution only? *(We attribute either way. The question is whether the catalogue can be treated as proprietary.)*
+4. **Does storing Google Places–sourced website, address, and photo fields persistently breach the Places terms**, and what is the compliant pattern? *(Scope is now known: enrichment fields only, keyed by `place_id` — §C.4.)*
+5. **Does negotiating vendor contracts on a consumer's behalf require any licence or bonding in BC**, and does it create agency obligations we have not disclaimed?
+6. **Is a non-refundable deposit portion enforceable** under the BPCPA as currently disclosed, and is the pre-payment disclosure sufficient? *(Terms §7 states the non-refundable amount is named in the quote before payment; §8's ladder is verified against the code — §C.5.)*
+7. **Incorporate now or later?** Given A.1's downstream effects.
 
 ---
 
-## 3. Privacy (PIPEDA)
+## C. What was built this pass
 
-### 3.1 🟡 Couple data — access, correction, deletion
+All of it is shipped and green under `ruff`, `mypy --strict`, and `pytest` (backend), and `eslint` + `tsc --noEmit` (web).
 
-`web/app/privacy/page.tsx` exists and is reasonably specific. What is not evidenced in the tree is the **operational** side PIPEDA requires:
+### C.1 ✅ One guarded path for vendor email
 
-- a named **Privacy Officer** (a person, reachable);
-- a documented process for access/correction requests, with a 30-day response deadline;
-- **breach reporting** to the Privacy Commissioner for a "real risk of significant harm", plus a breach record kept for 24 months.
+`services/email/vendor_send.py` is now the only function permitted to hand a vendor-bound message to a provider. It guarantees three things that were previously per-call-site and mostly absent:
 
-**Action:** name a Privacy Officer in the policy; write a one-page internal runbook. Small and entirely non-blocking — but it is the thing that is embarrassing to be missing *after* an incident.
+1. **Suppression** — checked immediately before the provider call. Previously `is_suppressed` had **exactly one call site** across eleven send paths. CASL s.11(1) requires an opt-out be given effect; s.20 sets administrative monetary penalties up to **$1M for an individual and $10M for an organisation**. This was the most expensive gap in the file: not "we omitted a link" but "we were told to stop and did not".
+2. **Identification** — the footer is appended here, with the couple's name resolved *from the thread* rather than passed in, so a call site cannot forget it or get it wrong.
+3. **Opt-out** — derived from the thread id. A message that requires one and cannot build one **raises instead of sending**. Previously `unsubscribe_link()` returned `None` when `PUBLIC_API_BASE_URL` was unset and the send proceeded anyway.
 
-### 3.2 🟡 Cross-border storage disclosure
+Converted: the initial pitch (`drafts.py`), the couple's manual reply (`threads.py` — now 409s rather than silently claiming to send), the vendor meeting notice (`coordination.py`), "you've been chosen" (`handoff/emails.py`), and day-of confirmations (`dayof/dispatch.py`).
 
-Supabase (`aws-1-us-west-1`), Fly (`lax`), Resend, Postmark, Stripe, Anthropic — data is stored and processed **in the United States**. PIPEDA does not prohibit this but requires that individuals be told, because the data becomes reachable by foreign courts.
+**The day-of path is the one worth noting.** It never called `asend` — it reached `EmailClient.send` directly — so every earlier audit that grepped for the usual helper came back clean while day-of confirmations went to vendors with no suppression check at all.
 
-**Action:** confirm the privacy policy says so plainly. Verify — do not assume.
+`web/app/privacy/page.tsx` promised suppression worked. That promise is now kept rather than edited.
 
-### 3.3 🟡 The LLM sees couple data
+### C.2 ✅ The footer, and a test that catches the next sibling
 
-Brief details, vendor replies and couple names go to Anthropic for drafting and classification. Worth a policy line naming the processor and stating that content is not used for training (Anthropic's commercial default — but the couple should not have to know that).
+`services/email/footer.py` renders the block deterministically — **none of it goes through the model**, because a statutory identification line must not be delegated to something that can paraphrase or time out. It is idempotent, so a manual resend cannot produce two mailing addresses and two opt-out links in one message (SOR/2012-36 s.3(2) requires the mechanism be "readily performed"). It carries the D4 AI-disclosure sentence.
 
----
+`tests/test_vendor_send.py::test_no_unguarded_vendor_send_sites` enumerates every direct provider send in `apps/` and `services/` and fails when the set changes. **It found an unguarded path on its first run.** The send-site count went 12 → 13 during a single earlier review session, which is exactly how a guard gets left off a new sibling. It ignores comments and docstrings, so prose about sending does not trip it.
 
-## 4. Consumer protection and the billing terms
+Also pinned: the unsubscribe token TTL must be **≥ 60 days** (CASL s.6(3)). It is 365, and now cannot silently regress.
 
-### 4.1 🟡 Non-refundable portion disclosure
+### C.3 ✅ The marketing claim is true now (D16)
 
-PRICING.md's model is one typed quote per couple with a `nonrefundable_cents` portion forfeit on payment, and a refund ladder that steps down at outreach and at a vendor's confirmation. BC's *Business Practices and Consumer Protection Act* governs deceptive practices and, for distance sales, requires prescribed disclosures before the contract forms.
+`SiteFooter.tsx` says *"Ellie drafts, you approve — every message, every time."* That was **false** on every page: `AUTO_MODE_WINDOW_S = 1.5` meant an account in full-auto sent a negotiation reply 1.5 seconds after drafting it. Nobody reviews a draft in 1.5 seconds.
 
-The terms page has §7 Payment of fees and §8 Cancellation and refunds.
+D16 chose the product over the sentence. Account-level auto mode is gone: the constant and its branch are deleted, `NegotiationMode` is now `Literal["human"]`, migration `0057` backfills any `'auto'` row and constrains the column so the value cannot be written again, and both UI surfaces (Profile automation tab, dashboard mode chip) report the policy instead of offering a switch. The per-track opt-in survives — a 5-minute countdown the couple turns on for one track and can intercept, which is a different thing from an account-wide always-on.
 
-**Action:** confirm the non-refundable portion is disclosed *before* payment, on the screen the couple actually pays from — not only in the terms. And reconcile §8 against `services/billing/fees.py`: V1's D2 change **widened** refundability (the balance now stays refundable until a vendor actually confirms, not merely until the pipeline recorded something), so §8 may now understate what the couple is owed.
+### C.4 ✅ Vendor data provenance — audited
 
-### 4.2 🟡 "You sign everything; we sign nothing"
+| Source | What it provides | Where |
+|---|---|---|
+| **OpenStreetMap** | discovery: name, location, category, sometimes website/phone | `services/sourcing/osm.py` |
+| **Google Places** | *enrichment only*: website, formatted address, photo refs, `place_id` | `services/places/google.py`, `scripts/backfill_{websites,addresses,place_photos}.py` |
+| **Yelp** | discovery for officiants | `services/sourcing/yelp.py` |
+| **Vendor's own site** | `booker_email` — the address we actually mail | `services/sourcing/website.py` |
 
-Terms §3. This is the right posture — Ellie negotiates but is not a party to any vendor contract. Two things for counsel:
+The useful correction: **Places is not the discovery layer.** The catalogue is OSM-discovered and Places-enriched, which narrows the exposure in A.6 considerably and turns counsel Q4 into a scoped question.
 
-- whether acting as an intermediary who negotiates price triggers any **licensing** requirement in BC (event planning is not a regulated profession, but confirm);
-- whether the couple's authorisation for Ellie to send in their name is explicit enough in the terms to support the CASL "on whose behalf" position in §1.1.
+### C.5 ✅ Terms §8 verified against the code — deliberately unchanged
 
-### 4.3 ⚪ Sales tax
+The previous draft warned that D2 "widened refundability, so §8 may now understate what the couple is owed." **That is not the case.** `core/billing.py::refundable_cents` returns 0 when `any_confirmed **or** outreach_sent`, and a vendor can only confirm after outreach has begun — so the `any_confirmed` term never moves money on its own. D2 changed *what counts as a confirmation* (`status_source='vendor'`), which governs the **contact-unlock gate**, not the refund ladder. Terms §8 already describes what the code does, so it was left alone.
 
-GST/HST on a planning service to BC consumers, plus PST considerations. Registration required above the $30k small-supplier threshold. Track; not urgent at zero revenue, but the threshold arrives faster than expected.
+### C.6 ✅ Privacy policy
 
----
+- **Cross-border storage** now says plainly that data is stored and processed **in the United States, not Canada**, names each processor (Supabase US West, Fly LAX, Resend, Postmark, Stripe, Anthropic), and states the actual consequence — reachable by US courts and authorities, potentially without notice. Canadian law permits the transfer but requires individuals be told; the previous wording ("may be transferred to countries other than your country of residence") was too soft to discharge that.
+- **Privacy Officer**, a 30-day response commitment, refusal-with-reasons, and the complaint route to the Office of the Privacy Commissioner of Canada.
+- **Breach reporting**: report where there is a real risk of significant harm, and keep a record of every breach for 24 months.
+- **A vendor-facing section** — where we got your address, why we may hold it (business contact information is excluded from the consent rules by PIPEDA s.4.01, with its limit stated for sole proprietors whose work email is also personal), and how to make it stop.
+- **OSM/ODbL attribution** for vendor *data*, not just map tiles, with the licence link.
+- **The model**: Anthropic named as processor, what it receives, and that content is not used for training.
 
-## 5. Claims the product makes that must be true
+### C.7 ✅ Terms of service
 
-Advertising-accuracy items, and the cheapest on this list to fix.
-
-### 5.1 🟠 "Ellie drafts, you approve — every message, every time"
-
-`web/app/_components/SiteFooter.tsx:26`. **This is currently false**, on every page of the marketing site. `AUTO_MODE_WINDOW_S = 1.5` (`services/coordination/engine.py:912`) means an account in full-auto mode sends a negotiation reply 1.5 seconds after drafting it, which no human reviews.
-
-Two ways to make it true, and **decision D16 already chose the first**:
-
-1. **Drop account-level auto mode**, keeping the per-track intercept for genuine follow-ups only. The claim becomes true, no copy changes, and it closes several other findings at once. **Recommended, and already decided.**
-2. Rewrite the claim. Weaker product, and it is the sentence the whole positioning rests on.
-
-Misleading-advertising exposure under the Competition Act is real but modest; the bigger cost is that this is the exact promise a vendor or couple would quote back at you.
-
-### 5.2 🟡 The privacy page's suppression promise
-
-`web/app/privacy/page.tsx:133-136` states that unsubscribing works. Per §1.4 it works on one send path out of ten. Do not edit this page — **make it true** (V3), then verify.
+- **§3** now states that CASL requires naming both the sender and the party on whose behalf a message is sent, and that the couple is agreeing to be named to the vendors we contact. This is the couple-side authorisation the s.6(2)(a) position rests on — counsel Q2.
+- **§4** replaces "every outbound message is shown to you for approval" with what the code actually does: approval blocks indefinitely by default, and the only exception is a per-track auto-send the couple switches on themselves, on a 5-minute cancellable countdown. Plus the AI-disclosure commitment.
 
 ---
 
-## 6. Questions for counsel
-
-Written so a single paid hour covers all of it.
-
-1. **Does CASL s.6(6)(b) cover our first pitch?** A couple's planner emails a venue's published booking address to ask about availability for a specific date. The message carries a link to our portal where the venue can reply. Does the embedded link defeat "consists solely of an inquiry"? (§1.2)
-2. **Who must be identified under s.6(2)(a)** — us, the couple, or both — when we compose and send, but the message is sent on the couple's behalf and under their name? (§1.1)
-3. **Is a curated vendor list built from OSM extractions a Derivative Database under ODbL**, triggering share-alike, or a Produced Work requiring attribution only? (§2.1)
-4. **Does storing Google Places–sourced contact fields persistently breach the Places terms**, and what is the compliant pattern? (§2.2)
-5. **Does negotiating vendor contracts on a consumer's behalf require any licence or bonding in BC**, and does it create agency obligations we have not disclaimed? (§4.2)
-6. **Is a non-refundable deposit portion enforceable** under the BPCPA as currently disclosed, and is the pre-payment disclosure sufficient? (§4.1)
-7. **Incorporate now or later?** Given §0.1's downstream effects. (§0.1)
-
----
-
-## 7. Do this in this order
+## D. Order of operations
 
 | # | Item | Blocked on | Effort |
 |---|---|---|---|
 | 1 | Decide: incorporate, or sole prop + virtual mailbox | you | a decision |
 | 2 | Get a mailing address | #1 | ~1 week |
-| 3 | Counsel hour — §6 questions 1, 2, 7 | #1 | 1 hour |
-| 4 | Build `vendor_send()`: footer + suppression + required unsubscribe (V3) | #2 | ~half a day |
-| 5 | `PUBLIC_API_BASE_URL` in `assert_production_safety()` | — | 20 minutes |
-| 6 | Drop account-level auto mode (D16) — makes §5.1 true | — | ~half a day |
-| 7 | Audit which vendor fields came from Places vs Yelp vs OSM | — | ~half a day |
-| 8 | Counsel — §6 questions 3, 4 | #7 | included in #3 |
-| 9 | Name a Privacy Officer; verify cross-border disclosure | — | 1 hour |
-| 10 | Reconcile terms §8 with the post-D2 refund ladder | — | 1 hour |
+| 3 | Counsel hour — §B, bring §C.4 | #1 | 1 hour |
+| 4 | `fly secrets set` the four variables (§A.3) | #2 | 5 minutes |
+| 5 | Put a person behind the Privacy Officer inbox | — | 1 hour |
+| 6 | Decide the Places photo/website caching position | #3 | a decision |
+| 7 | Confirm the Yelp collection route | — | 1 hour |
+| 8 | GST/HST — watch the $30k threshold | — | track |
 
-**Nothing below #6 blocks a launch. Nothing above #4 can be worked around in code.**
+**Everything here is a human action. There is no code left between you and a compliant first send.**

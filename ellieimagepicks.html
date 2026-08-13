@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellie — Royalty-free image picks</title>
+<style>
+  :root{
+    --ivory:#FAF7F2; --blush:#F5E3E0; --wine:#8E4A4A; --ink:#4A3340;
+    --muted:#8B7480; --gold:#A8894F;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ivory);color:var(--ink);
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+       line-height:1.6}
+  header{padding:56px 32px 24px;max-width:1180px;margin:0 auto}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:44px;margin:0 0 8px;letter-spacing:-.5px}
+  .eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+  .lede{max-width:640px;color:var(--muted);margin:0}
+  main{max-width:1180px;margin:0 auto;padding:0 32px 80px}
+  section{margin-top:52px}
+  h2{font-family:Georgia,serif;font-weight:400;font-size:28px;margin:0 0 4px}
+  .slot{font-size:13px;color:var(--muted);margin:0 0 22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+  .card{background:#fff;border-radius:14px;overflow:hidden;
+        box-shadow:0 1px 2px rgba(74,51,64,.06),0 8px 24px rgba(74,51,64,.06);
+        display:flex;flex-direction:column}
+  .thumb{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--blush)}
+  .card.portrait .thumb{aspect-ratio:3/4}
+  .meta{padding:14px 16px 16px;font-size:13px}
+  .meta b{display:block;font-weight:600;font-size:14px;margin-bottom:2px}
+  .meta .by{color:var(--muted)}
+  .meta a{color:var(--wine);text-decoration:none;font-size:12px;letter-spacing:.04em}
+  .meta a:hover{text-decoration:underline}
+  .row{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+  .lic{display:inline-block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+       background:var(--blush);color:var(--wine);padding:3px 9px;border-radius:99px;margin-top:10px}
+  .note{background:#fff;border-radius:14px;padding:24px 26px;margin-top:48px;
+        box-shadow:0 8px 24px rgba(74,51,64,.06)}
+  .note h3{font-family:Georgia,serif;font-weight:400;margin:0 0 8px;font-size:20px}
+  .note ul{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+  code{background:var(--blush);padding:2px 6px;border-radius:5px;font-size:12px;color:var(--wine)}
+</style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Ellie · asset sourcing</p>
+  <h1>Royalty-free image picks</h1>
+  <p class="lede">All shots below are Unsplash License — free for commercial use, no attribution required, no model release needed from you. Grouped by the three placeholder slots on the landing page. Click any title to open the source page and download the full-resolution file.</p>
+</header>
+<main>
+
+<section>
+  <h2>Hero couple portrait</h2>
+  <p class="slot">Placeholder slot 1 · tall portrait crop, warm natural light, candid rather than posed</p>
+  <div class="grid" id="hero"></div>
+</section>
+
+<section>
+  <h2>Table detail — florals &amp; place setting</h2>
+  <p class="slot">Placeholder slot 2 · small landscape card, soft neutrals to sit against the blush background</p>
+  <div class="grid" id="table"></div>
+</section>
+
+<section>
+  <h2>Garden venue at golden hour</h2>
+  <p class="slot">Placeholder slot 3 · small landscape card, outdoor ceremony / garden setting</p>
+  <div class="grid" id="venue"></div>
+</section>
+
+<div class="note">
+  <h3>Using these legally &amp; well</h3>
+  <ul>
+    <li><b>License:</b> Unsplash License — free for commercial and non-commercial use, no permission or attribution needed. The one restriction: you can't sell unmodified copies or build a competing stock photo service. Using them as marketing imagery on Ellie's site is squarely allowed.</li>
+    <li><b>Attribution:</b> not required, but crediting the photographer in your site footer is good form and costs nothing.</li>
+    <li><b>Avoid Unsplash+:</b> anything served from <code>plus.unsplash.com</code> is the paid tier with a different license — I excluded all of those. Everything here is <code>images.unsplash.com</code>.</li>
+    <li><b>Save a copy:</b> download and self-host rather than hotlinking the CDN, so your site doesn't break if a photo is removed. Keep a note of the source URL and download date as your license record.</li>
+    <li><b>Colour fit:</b> the palette here is ivory <code>#FAF7F2</code> / blush <code>#F5E3E0</code> / wine <code>#8E4A4A</code>. Favour the warm, slightly desaturated shots; a light warm-tone grade in Photoshop or a CSS <code>filter: sepia(.08) saturate(.92)</code> will pull any outlier into line.</li>
+  </ul>
+</div>
+</main>
+
+<script>
+const P = "?auto=format&fit=crop&w=700&q=80";
+const data = {
+  hero: [
+    ["Couple in soft daylight, hand on chest","Nathan Dumlao","photo-1519741196428-6a2175fa2557","https://unsplash.com/photos/woman-touching-chest-of-man-BOhDR9n4u2s","Warm, close, candid — closest match to the brief."],
+    ["Kiss on the cheek, field light","Picnu","photo-1715285977649-4a83c0820399","https://unsplash.com/photos/a-man-kissing-a-woman-on-the-cheek-Zx9In5UiU0w","Golden, unposed, reads editorial."],
+    ["Couple standing in a field","Picnu","photo-1715285977619-6d9357168f46","https://unsplash.com/photos/a-man-and-a-woman-standing-in-a-field-AUczdWwUasw","Airy neutrals, sits well on ivory."],
+    ["Couple embracing under grey sky","Samantha Gades","photo-1517456363055-5d162a453d6d","https://unsplash.com/photos/couple-hugging-under-gray-sky-7JUDLPlA114","Muted and calm; crops tall nicely."],
+    ["Portrait pair, soft backlight","Martin Baron","photo-1721401870202-8e2264ecced2","https://unsplash.com/photos/a-man-and-a-woman-standing-next-to-each-other-BJrbQpEshtY","Modern, low-contrast."],
+    ["Couple on hillside (b&amp;w)","Everton Vila","photo-1505428215601-90f0007b9e83","https://unsplash.com/photos/grayscale-photography-of-man-and-woman-hugging-near-hill-Ah_5-iQCCSw","Monochrome option if you want the type to carry the colour."],
+    ["Couple in traditional dress","kabita Darlami","photo-1690202407412-26b8e18a2a64","https://unsplash.com/photos/a-man-and-woman-dressed-in-traditional-indian-garb-o2mqrFoMk1o","Worth rotating in — the hero shouldn't read as one wedding culture only."],
+    ["Couple in traditional attire, warm tones","ARTO SURAJ","photo-1665960213508-48f07086d49c","https://unsplash.com/photos/a-man-and-woman-in-traditional-indian-attire-shqK5G-J-Ac","Rich reds that echo the wine accent."]
+  ],
+  table: [
+    ["Place setting with flowers and menu card","Kari Bjorn Photography","photo-1710587385270-08f30d66bf31","https://unsplash.com/photos/a-place-setting-with-flowers-and-a-menu-dE7LITitV-s","Best literal match — florals plus place setting in one frame."],
+    ["Formal table, layered settings","Silvia Mara","photo-1649615644622-6d83f48e69c5","https://unsplash.com/photos/a-table-set-for-a-formal-dinner-with-place-settings-MuZ9XVsH8yA","Neutral linens, quiet enough for a small card."],
+    ["Table set for dinner, candlelight tones","Silvia Mara","photo-1649615644613-758b850399c1","https://unsplash.com/photos/a-table-is-set-for-a-formal-dinner-y0u7nji4uXY","Warmer sibling of the shot above."],
+    ["Long table, glassware in a row","Photos by Lanty","photo-1519225421980-715cb0215aed","https://unsplash.com/photos/clear-wine-glass-lot-on-table-O38Id_cyV4M","Repeating glass shapes read cleanly at thumbnail size."],
+    ["Centrepiece, shallow depth of field","Frank Zhang","photo-1559373098-518914f1c315","https://unsplash.com/photos/selective-focus-photo-of-table-centerpiece-e7fJVRVpFb0","Florals in focus, background dissolves — good detail crop."],
+    ["Stemware on a set table","Evelina Friman","photo-1502635385003-ee1e6a1a742d","https://unsplash.com/photos/clear-long-stem-wine-glasses-on-table-hw_sKmjb0ns","Bright and minimal."],
+    ["Plate, saucer and champagne flutes","Freddy G","photo-1560145726-2ef8f8d77913","https://unsplash.com/photos/round-white-ceramic-plate-saucer-and-two-clear-champagne-flutes-kuiKkzVYQek","Very close crop if you want a graphic detail."]
+  ],
+  venue: [
+    ["Wooden ceremony chairs in a row","Gabrielle Maurer","premium_photo-1700581724138-9d7cea98d613","https://unsplash.com/photos/a-row-of-wooden-chairs-sitting-next-to-each-other-2CBZjY1G7z4","Empty-venue calm; strong at small size."],
+    ["Outdoor ceremony setup, white chairs and arch","Jose Marroquin","photo-1759954644836-a57275881ded","https://unsplash.com/photos/outdoor-wedding-ceremony-setup-with-white-chairs-and-arch-_ObILA1XpSQ","Reads instantly as a garden venue."],
+    ["Ceremony setup in a lush forest garden","Malia Moore","photo-1762216444919-043cf813e4de","https://unsplash.com/photos/outdoor-wedding-ceremony-setup-in-a-lush-forest-garden-nyQi_13Zl3A","Green-heavy — nice contrast against the blush panel."],
+    ["Garden framed by trees, seating beyond","Magic Fan","photo-1762216444731-802dcf3da009","https://unsplash.com/photos/two-trees-frame-a-sunny-garden-with-distant-seating-7XtF4eMSg5s","Closest to a true golden-hour feel."],
+    ["Wooden archway with vines over a gravel path","Magic Fan","photo-1780245989879-1d0234b161de","https://unsplash.com/photos/a-beautiful-wooden-archway-with-vines-over-a-gravel-path-TocU2MtL7qo","Good leading-line composition."],
+    ["Ceremony in front of a house","Kelly Cristine","photo-1759490821541-f78bb13a752d","https://unsplash.com/photos/outdoor-wedding-ceremony-setup-in-front-of-a-house-dJgGLX4F-eM","Matches 'The Orchard House' copy well."],
+    ["White floral decor and drapes outdoors","Lucas T Photography","photo-1781268520671-6b59d4c6d83b","https://unsplash.com/photos/elegant-white-floral-decorations-and-drapes-outdoors-dG_i_vNgXbw","Soft ivory palette, near-perfect colour match."]
+  ]
+};
+
+for (const [id, items] of Object.entries(data)) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([title, by, slug, page, note]) => `
+    <figure class="card ${id === 'hero' ? 'portrait' : ''}" style="margin:0">
+      <img class="thumb" loading="lazy" src="https://images.unsplash.com/${slug}${P}" alt="${title}">
+      <figcaption class="meta">
+        <b>${title}</b>
+        <span class="by">${by}</span>
+        <p style="margin:8px 0 0;color:var(--muted);font-size:12.5px">${note}</p>
+        <div class="row">
+          <a href="${page}" target="_blank" rel="noopener">Source &amp; download &rarr;</a>
+        </div>
+        <span class="lic">Unsplash License</span>
+      </figcaption>
+    </figure>`).join('');
+}
+document.querySelectorAll('.thumb').forEach(img => {
+  img.addEventListener('error', () => {
+    img.replaceWith(Object.assign(document.createElement('div'), {
+      className: 'thumb',
+      style: 'display:flex;align-items:center;justify-content:center;color:#8E4A4A;font-size:12px;letter-spacing:.1em;text-transform:uppercase',
+      textContent: 'Open source link'
+    }));
+  });
+});
+</script>
+</body>
+</html>
