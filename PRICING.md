@@ -146,7 +146,7 @@ It replaced `deposit_status != 'none'` — an unlock the **couple** triggers by 
 
 **This is a review gate, not a confidentiality boundary, and nothing in the product may claim otherwise.** The per-vendor bands the total aggregates render one step earlier on the Venues/Vendors ranking cards, which is what those cards are for. What the seal buys is that no *authoritative-looking total* reaches a couple unread. Making it a real confidentiality boundary means gating per-vendor pricing everywhere until cleared — a product decision about the ranking steps, not a change to the Estimates screen.
 
-It is deliberately independent of the deposit ladder: "we have read these numbers" and "they have paid" are different questions, and welding them would mean you could not clear a couple without quoting them, or quote one without vouching for figures you had not checked.
+It is deliberately independent of the deposit ladder: "we have read these numbers" and "they have paid" are different questions, and welding them would mean you could not clear a couple without quoting them, or quote one without vouching for figures you had not checked. One weld exists, in the approve direction only: **quote approval from the console clears the seal automatically** (`POST /api/admin/couples/{id}/decide`, decision `approve`), because the console drawer renders the full estimate — same payload, same rollup code as the couple's screen — directly above the box the price is typed into, so approving there *is* the read. Decline never touches the seal, and the manual clear/re-seal route remains for what the weld can't express: clearing without quoting, and re-sealing after a brief change re-derives the numbers.
 
 ## 8. What we deliberately do not charge
 

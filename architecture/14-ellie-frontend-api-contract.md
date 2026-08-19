@@ -72,6 +72,7 @@ wedding niche.)
     "attendee_count": 80,
     "budget_cents": 4800000,
     "notes": "…",
+    "availability": "Tuesday and Thursday evenings, and weekends after 10am",   // NEW
     "must_have": [],
     "extras": {
       "origin": { "lat": 50.11, "lng": -122.95, "label": "Whistler, BC" },
@@ -89,6 +90,14 @@ wedding niche.)
 `extras.vendor_roster` is the wedding addition: the list of vendor kinds Ellie should open coordination
 threads for. The sourcing/orchestration layer should create one coordination item per roster entry on
 `initialize-engine`.
+
+`availability` is free text, in the couple's own words, and is **not** a scheduling primitive — there is
+no slot model and no calendar behind it. `services/coordination/drafts.py` states it in the first pitch to
+each vendor so a vendor who wants to talk can name a workable time in their *first* reply (which lands in
+the booker portal's "Let's talk" panel). Left blank, outreach never raises scheduling at all — deliberately,
+because asking a vendor to propose blind is the round-trip this field exists to remove. Like `flow_state`
+and `skipped_tracks` it sits top-level rather than under `extras` (the brief PATCH is a shallow `||` merge),
+and it is absent from `_SPEC_INPUTS`, so editing it re-derives no track's matching spec.
 
 ---
 
@@ -115,7 +124,7 @@ Powers: the top-nav identity, the Profile slide-over, intake pre-fill, the locke
 
 The couple's `preferences.negotiation_mode` seeds the global Full-auto / Human-confirm toggle.
 
-**`estimates_cleared_at`** (migration 0056) — timestamp or null; null means the Estimates step renders its sealed teaser. Only an admin sets it (`POST /api/admin/couples/{id}/estimates`); the couple has no route that opens it. `adaptCouple` maps it to the boolean `estimatesCleared` and **fails closed** when the field is absent, so an older backend seals rather than leaks. It replaced `deposit_status !== "none"`, which the couple set themselves by booking a consultation — see PRICING.md §7.1 for why booking a call is not a review.
+**`estimates_cleared_at`** (migration 0056) — timestamp or null; null means the Estimates step renders its sealed teaser. Only an admin sets it — directly (`POST /api/admin/couples/{id}/estimates`) or as a side effect of approving the quote from the console (`POST /api/admin/couples/{id}/decide`, decision `approve`, which renders the full estimate on the pricing screen); the couple has no route that opens it. The console reads what the seal is holding back via `GET /api/admin/couples/{id}/estimates` — the couple's events with the same raw `CoordinationItem[]` payload the coordination list returns, which the drawer runs through the same `derive.ts` rollup, so the reviewer vouches for the couple's own arithmetic. `adaptCouple` maps it to the boolean `estimatesCleared` and **fails closed** when the field is absent, so an older backend seals rather than leaks. It replaced `deposit_status !== "none"`, which the couple set themselves by booking a consultation — see PRICING.md §7.1 for why booking a call is not a review.
 
 ---
 

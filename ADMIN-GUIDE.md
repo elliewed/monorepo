@@ -27,8 +27,17 @@ typed by a logged-in admin and is attributable in the audit trail.
 `/admin` is gated by `AdminGate`, which asks the backend `GET /api/admin/me`. Admin
 status comes from either:
 
-- a row in the `admins` table (migration 0022), or
-- the caller's email appearing in the `ADMIN_EMAILS` env fallback.
+- an **active** row in the `admins` table (migration 0022) — authoritative; or
+- the caller's verified email appearing in `ADMIN_EMAILS`, **and only while the
+  `admins` table is completely empty**. It is a bootstrap for the very first
+  operator, not a standing grant: once anyone holds a row, the table is the
+  whole answer and the env allowlist stops applying to everyone.
+
+Grant further admins from the console (`POST /api/admin/admins`) or with
+`scripts/add_admin.py`; revoke with `POST /api/admin/admins/{user_id}/revoke`,
+which sets `active=false`. Both DB lookups fail closed — a database error denies
+rather than falling back to the env list, so a transient outage cannot hand
+access back to someone you disabled.
 
 Non-admins get `{is_admin: false}` and are routed to `/plan` rather than a 403. Every
 `/api/admin/*` route is separately protected by `require_admin` — the frontend gate is
@@ -89,11 +98,13 @@ legal there.
 
 | Control | Effect |
 |---|---|
-| **Confirm & send invoice** | Approves the quote at the amounts you typed and emails the invoice. Status → `approved`. If no request exists, creates the row first and resolves the couple's email from their login. |
+| **Confirm & send invoice** | Approves the quote at the amounts you typed and emails the invoice. Status → `approved`. If no request exists, creates the row first and resolves the couple's email from their login. **Also releases the couple's Estimates figures** — the drawer renders the full estimate above the price boxes, so approving from it counts as the 0056 review. Decline does not touch the seal. |
 | **Decline** | Declines and emails them. Status → `declined`. Reversible — they can re-request, and you can confirm later. |
 | **Comp · mark paid** | Stamps `paid_at` without charging. For friends, comps, or e-transfers. Idempotent. **Does not unlock them by itself** — they still tap Accept. |
 | **Resend email** | Re-sends the current quote/invoice email, best-effort. No-op while the quote is undecided. |
 | **Set status → Apply** | Direct status write. **No email, no invoice, no payment, no refund.** The repair tool. |
+| **Estimates preview** | The figures the seal is holding back, derived in the drawer by the same code path the couple's Estimates step runs (`GET /api/admin/couples/{id}/estimates` + `derive.ts`): every sourced slot as a line — bands with provenance badges (Quoted / Published / Estimated), greyed rows for slots with no figure yet (the couple's table omits those) — and the total range. Read it before it goes out — it is exactly what they'll see. |
+| **Clear estimates / Re-seal** | Releases (or re-hides) the couple's Estimates figures — migration 0056. **Confirm & send invoice clears automatically**, so the manual button is for the cases approval can't express: clearing a couple you aren't quoting, and re-sealing after a brief change that moves the date, region or guest count (that re-derives every slot and invalidates the earlier read). |
 | **Note to the couple** | Optional free text carried into the confirm/decline email. Prefilled from the existing quote's `team_note`. |
 | **Why (required)** | Only appears when the non-refundable share crosses 50%. Free text, stored in the audit row. Without it the server refuses the quote — see below. |
 | **Activity** | The audit trail for this couple, newest first, from `agent_actions`. |
